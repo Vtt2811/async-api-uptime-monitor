@@ -31,7 +31,7 @@ from uptime_monitor.schemas.endpoints import (
 from uptime_monitor.services.polling import execute_probe_batch
 from uptime_monitor.streaming.publisher import CheckEventPublisher
 
-router = APIRouter(prefix="/api/v1/endpoints", tags=["endpoints"])
+router = APIRouter(prefix="/api/v1/endpoints", tags=["Endpoints"])
 
 
 def _to_check_response(row: CheckResult, outcome: ProbeOutcome) -> CheckResultResponse:

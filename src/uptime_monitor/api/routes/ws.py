@@ -15,7 +15,7 @@ from uptime_monitor.db.session import DatabaseManager
 from uptime_monitor.models.monitor import Incident, MonitoredEndpoint
 from uptime_monitor.streaming.hub import WebSocketHub
 
-router = APIRouter(tags=["websocket"])
+router = APIRouter(tags=["WebSockets"])
 
 
 async def _build_snapshot(

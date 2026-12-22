@@ -10,7 +10,7 @@ from uptime_monitor.cache.redis import RedisManager, check_redis_ready
 from uptime_monitor.db.session import DatabaseManager, check_timescaledb_ready
 from uptime_monitor.metrics import render_prometheus_metrics
 
-router = APIRouter(tags=["health"])
+router = APIRouter(tags=["Health"])
 
 
 class HealthResponse(BaseModel):

@@ -18,7 +18,7 @@ from uptime_monitor.schemas.incidents import (
     IncidentResponse,
 )
 
-router = APIRouter(prefix="/api/v1/incidents", tags=["incidents"])
+router = APIRouter(prefix="/api/v1/incidents", tags=["Incidents"])
 
 
 @router.get("", response_model=IncidentListResponse, summary="List incidents")

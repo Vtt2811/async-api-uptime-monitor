@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     log_json: bool = Field(default=True)
     cors_origins: str = Field(default="*")
     prometheus_enabled: bool = Field(default=True)
+    simulator_enabled: bool = Field(default=True)
 
     # TimescaleDB (PostgreSQL 16 via psycopg3)
     database_url: str = Field(

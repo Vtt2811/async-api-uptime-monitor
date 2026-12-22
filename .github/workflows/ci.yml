@@ -63,5 +63,10 @@ jobs:
       - name: Mypy strict type check
         run: uv run mypy src
 
+      - name: Run Alembic migrations
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: uv run alembic upgrade head
+
       - name: Pytest with coverage gate
         run: uv run pytest --cov=src/uptime_monitor --cov-fail-under=80

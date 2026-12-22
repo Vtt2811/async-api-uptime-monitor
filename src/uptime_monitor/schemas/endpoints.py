@@ -21,6 +21,23 @@ def _validate_http_url(url: str) -> str:
 class EndpointCreate(BaseModel):
     """Payload to register a new monitored HTTP endpoint."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "name": "payments-health",
+                    "url": "http://api:8000/api/v1/simulator/healthy",
+                    "method": "GET",
+                    "interval_seconds": 15,
+                    "timeout_seconds": 5.0,
+                    "expected_status": 200,
+                    "is_active": True,
+                    "headers_json": {},
+                }
+            ]
+        }
+    )
+
     name: str = Field(min_length=1, max_length=120)
     url: str = Field(min_length=8, max_length=2048)
     method: HttpMethod = "GET"
@@ -46,6 +63,18 @@ class EndpointCreate(BaseModel):
 
 class EndpointUpdate(BaseModel):
     """Partial update payload for a monitored endpoint."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "interval_seconds": 30,
+                    "is_active": True,
+                    "timeout_seconds": 3.0,
+                }
+            ]
+        }
+    )
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
     url: str | None = Field(default=None, min_length=8, max_length=2048)

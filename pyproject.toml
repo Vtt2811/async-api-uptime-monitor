@@ -22,6 +22,8 @@ dependencies = [
 ]
 
 [project.scripts]
+monitor = "uptime_monitor.cli.app:app"
+monitor-seed = "uptime_monitor.cli.seed:app"
 uptime-worker = "uptime_monitor.worker.__main__:main"
 
 [dependency-groups]

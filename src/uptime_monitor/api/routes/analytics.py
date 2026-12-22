@@ -12,7 +12,7 @@ from uptime_monitor.models.monitor import MonitoredEndpoint
 from uptime_monitor.schemas.analytics import EndpointMetricsResponse, OverviewResponse
 from uptime_monitor.services.analytics import get_endpoint_metrics, get_fleet_overview
 
-router = APIRouter(prefix="/api/v1", tags=["analytics"])
+router = APIRouter(prefix="/api/v1", tags=["Analytics"])
 
 
 @router.get(
