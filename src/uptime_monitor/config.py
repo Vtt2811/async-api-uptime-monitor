@@ -9,6 +9,7 @@ from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+AlertFormat = Literal["generic", "slack"]
 
 
 class Settings(BaseSettings):
@@ -76,13 +77,21 @@ class Settings(BaseSettings):
     )
     cb_half_open_success_threshold: int = Field(default=1, ge=1, le=20)
 
-    # Anomaly detection & alerting
+    # Anomaly detection, incidents & alerting
     anomaly_window_minutes: int = Field(default=60, ge=1, le=1440)
     anomaly_min_samples: int = Field(default=5, ge=2, le=1000)
     anomaly_z_score_threshold: float = Field(default=3.0, gt=0.0)
-    anomaly_multiplier_threshold: float = Field(default=2.5, gt=1.0)
+    anomaly_multiplier_threshold: float = Field(
+        default=2.5,
+        gt=1.0,
+        validation_alias=AliasChoices("ANOMALY_LATENCY_MULTIPLIER", "ANOMALY_MULTIPLIER_THRESHOLD"),
+    )
+    anomaly_min_latency_ms: float = Field(default=100.0, ge=0.0)
+    incident_down_failure_threshold: int = Field(default=2, ge=1, le=50)
     alert_webhook_url: str | None = Field(default=None)
+    alert_format: AlertFormat = Field(default="generic")
     alert_timeout_seconds: float = Field(default=5.0, gt=0.0, le=60.0)
+    alert_max_retries: int = Field(default=2, ge=0, le=10)
 
     @field_validator("alert_webhook_url", mode="before")
     @classmethod
@@ -96,6 +105,13 @@ class Settings(BaseSettings):
     def _normalize_log_level(cls, value: object) -> object:
         if isinstance(value, str):
             return value.strip().upper()
+        return value
+
+    @field_validator("alert_format", mode="before")
+    @classmethod
+    def _normalize_alert_format(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().lower()
         return value
 
     def cors_origin_list(self) -> list[str]:

@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from uptime_monitor.alerts.webhook import WebhookAlertDispatcher
 from uptime_monitor.config import Settings
 from uptime_monitor.db.session import DatabaseManager
 from uptime_monitor.poller.engine import AsyncPoller
@@ -33,3 +34,8 @@ def get_poller(request: Request) -> AsyncPoller:
 def get_event_publisher(request: Request) -> CheckEventPublisher:
     """Return the Redis Streams/PubSub event publisher."""
     return request.app.state.event_publisher  # type: ignore[no-any-return]
+
+
+def get_alert_dispatcher(request: Request) -> WebhookAlertDispatcher:
+    """Return the shared webhook alert dispatcher."""
+    return request.app.state.alert_dispatcher  # type: ignore[no-any-return]

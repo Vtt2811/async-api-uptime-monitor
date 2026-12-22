@@ -26,6 +26,7 @@ STRIPPED_ENV_PREFIXES: tuple[str, ...] = (
     "CB_",
     "CIRCUIT_BREAKER_",
     "ANOMALY_",
+    "INCIDENT_",
     "ALERT_",
     "API_PORT",
 )

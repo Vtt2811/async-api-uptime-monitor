@@ -8,8 +8,11 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
+from uptime_monitor.alerts.webhook import WebhookAlertDispatcher
+from uptime_monitor.api.routes.analytics import router as analytics_router
 from uptime_monitor.api.routes.endpoints import router as endpoints_router
 from uptime_monitor.api.routes.health import router as health_router
+from uptime_monitor.api.routes.incidents import router as incidents_router
 from uptime_monitor.cache import RedisManager
 from uptime_monitor.config import Settings, get_settings
 from uptime_monitor.db import DatabaseManager
@@ -45,6 +48,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             stream_maxlen=resolved.redis_stream_maxlen,
             pubsub_channel=resolved.redis_pubsub_channel,
         )
+        app.state.alert_dispatcher = WebhookAlertDispatcher(
+            webhook_url=resolved.alert_webhook_url,
+            alert_format=resolved.alert_format,
+            timeout_seconds=resolved.alert_timeout_seconds,
+            max_retries=resolved.alert_max_retries,
+            client=app.state.http_client,
+        )
         logger.info(
             "uptime_monitor_starting",
             app_name=resolved.app_name,
@@ -73,6 +83,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
     app.include_router(health_router)
     app.include_router(endpoints_router)
+    app.include_router(analytics_router)
+    app.include_router(incidents_router)
     return app
 
 

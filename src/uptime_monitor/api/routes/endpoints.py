@@ -9,7 +9,15 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from uptime_monitor.api.deps import get_db_session, get_event_publisher, get_poller
+from uptime_monitor.alerts.webhook import WebhookAlertDispatcher
+from uptime_monitor.api.deps import (
+    get_alert_dispatcher,
+    get_app_settings,
+    get_db_session,
+    get_event_publisher,
+    get_poller,
+)
+from uptime_monitor.config import Settings
 from uptime_monitor.models.monitor import CheckResult, MonitoredEndpoint
 from uptime_monitor.poller.engine import AsyncPoller, ProbeOutcome
 from uptime_monitor.schemas.endpoints import (
@@ -122,6 +130,8 @@ async def trigger_check_all(
     session: AsyncSession = Depends(get_db_session),
     poller: AsyncPoller = Depends(get_poller),
     publisher: CheckEventPublisher = Depends(get_event_publisher),
+    settings: Settings = Depends(get_app_settings),
+    alert_dispatcher: WebhookAlertDispatcher = Depends(get_alert_dispatcher),
 ) -> BatchCheckResponse:
     """Probe all active endpoints concurrently, persist results, and publish Redis events."""
     endpoints = (
@@ -135,7 +145,14 @@ async def trigger_check_all(
         .scalars()
         .all()
     )
-    persisted = await execute_probe_batch(session, endpoints, poller=poller, publisher=publisher)
+    persisted = await execute_probe_batch(
+        session,
+        endpoints,
+        poller=poller,
+        publisher=publisher,
+        settings=settings,
+        alert_dispatcher=alert_dispatcher,
+    )
     results = [_to_check_response(row, outcome) for row, outcome in persisted]
     return BatchCheckResponse(
         total_checked=len(results),
@@ -221,11 +238,20 @@ async def trigger_single_check(
     session: AsyncSession = Depends(get_db_session),
     poller: AsyncPoller = Depends(get_poller),
     publisher: CheckEventPublisher = Depends(get_event_publisher),
+    settings: Settings = Depends(get_app_settings),
+    alert_dispatcher: WebhookAlertDispatcher = Depends(get_alert_dispatcher),
 ) -> CheckResultResponse:
     """Execute an immediate probe, update breaker state, persist result, and emit Redis event."""
     endpoint = await session.get(MonitoredEndpoint, endpoint_id)
     if endpoint is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Endpoint not found")
-    persisted = await execute_probe_batch(session, [endpoint], poller=poller, publisher=publisher)
+    persisted = await execute_probe_batch(
+        session,
+        [endpoint],
+        poller=poller,
+        publisher=publisher,
+        settings=settings,
+        alert_dispatcher=alert_dispatcher,
+    )
     row, outcome = persisted[0]
     return _to_check_response(row, outcome)

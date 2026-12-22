@@ -8,6 +8,11 @@ from collections.abc import Sequence
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from uptime_monitor.alerts.webhook import WebhookAlertDispatcher
+from uptime_monitor.anomaly.incidents import (
+    evaluate_incidents_for_check,
+    refresh_active_incident_gauges,
+)
 from uptime_monitor.config import Settings
 from uptime_monitor.logging import get_logger
 from uptime_monitor.metrics import (
@@ -65,8 +70,10 @@ async def execute_probe_batch(
     *,
     poller: AsyncPoller,
     publisher: CheckEventPublisher | None = None,
+    settings: Settings | None = None,
+    alert_dispatcher: WebhookAlertDispatcher | None = None,
 ) -> list[tuple[CheckResult, ProbeOutcome]]:
-    """Run concurrent probes, persist CheckResults + breaker states, and emit Redis events."""
+    """Run concurrent probes, persist CheckResults + breaker states, evaluate incidents & emit."""
     if not endpoints:
         return []
 
@@ -109,6 +116,21 @@ async def execute_probe_batch(
                 to_state=outcome.next_breaker.circuit_state,
                 consecutive_failures=outcome.next_breaker.consecutive_failures,
             )
+
+    if settings is not None:
+        await session.flush()
+        for row, outcome in persisted:
+            ep = by_id[outcome.endpoint_id]
+            await evaluate_incidents_for_check(
+                session,
+                endpoint=ep,
+                check_row=row,
+                outcome=outcome,
+                settings=settings,
+                alert_dispatcher=alert_dispatcher,
+                publisher=publisher,
+            )
+        await refresh_active_incident_gauges(session)
 
     await session.commit()
 
