@@ -17,7 +17,9 @@ def test_default_settings_isolated() -> None:
     assert "5435" in settings.database_url
     assert "6381" in settings.redis_url
     assert settings.poller_max_concurrency == 50
-    assert settings.circuit_breaker_failure_threshold == 3
+    assert settings.cb_failure_threshold == 3
+    assert settings.cb_recovery_timeout_seconds == 60.0
+    assert settings.cb_half_open_success_threshold == 1
     assert settings.alert_webhook_url is None
     assert settings.cors_origin_list() == ["*"]
 

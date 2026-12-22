@@ -39,6 +39,10 @@ class MonitoredEndpoint(Base):
     headers_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     circuit_state: Mapped[str] = mapped_column(String(16), nullable=False, default="CLOSED")
     consecutive_failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    half_open_successes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    circuit_opened_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     last_failure_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

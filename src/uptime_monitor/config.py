@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -50,10 +50,31 @@ class Settings(BaseSettings):
     poller_max_concurrency: int = Field(default=50, ge=1, le=500)
     poller_default_timeout_seconds: float = Field(default=5.0, gt=0.0, le=60.0)
     poller_max_retries: int = Field(default=2, ge=0, le=10)
-    poller_retry_base_seconds: float = Field(default=0.25, gt=0.0, le=30.0)
+    poller_retry_base_delay_seconds: float = Field(
+        default=0.25,
+        gt=0.0,
+        le=30.0,
+        validation_alias=AliasChoices(
+            "POLLER_RETRY_BASE_DELAY_SECONDS", "POLLER_RETRY_BASE_SECONDS"
+        ),
+    )
+    poller_retry_max_delay_seconds: float = Field(default=2.0, gt=0.0, le=60.0)
     poller_tick_seconds: float = Field(default=1.0, gt=0.0, le=60.0)
-    circuit_breaker_failure_threshold: int = Field(default=3, ge=1, le=50)
-    circuit_breaker_recovery_seconds: float = Field(default=30.0, gt=0.0, le=3600.0)
+    cb_failure_threshold: int = Field(
+        default=3,
+        ge=1,
+        le=50,
+        validation_alias=AliasChoices("CB_FAILURE_THRESHOLD", "CIRCUIT_BREAKER_FAILURE_THRESHOLD"),
+    )
+    cb_recovery_timeout_seconds: float = Field(
+        default=60.0,
+        gt=0.0,
+        le=3600.0,
+        validation_alias=AliasChoices(
+            "CB_RECOVERY_TIMEOUT_SECONDS", "CIRCUIT_BREAKER_RECOVERY_SECONDS"
+        ),
+    )
+    cb_half_open_success_threshold: int = Field(default=1, ge=1, le=20)
 
     # Anomaly detection & alerting
     anomaly_window_minutes: int = Field(default=60, ge=1, le=1440)

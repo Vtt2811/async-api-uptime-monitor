@@ -23,6 +23,7 @@ STRIPPED_ENV_PREFIXES: tuple[str, ...] = (
     "DATABASE_",
     "REDIS_",
     "POLLER_",
+    "CB_",
     "CIRCUIT_BREAKER_",
     "ANOMALY_",
     "ALERT_",
