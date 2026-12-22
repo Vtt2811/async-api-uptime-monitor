@@ -21,6 +21,9 @@ dependencies = [
     "websockets>=14.0",
 ]
 
+[project.scripts]
+uptime-worker = "uptime_monitor.worker.__main__:main"
+
 [dependency-groups]
 dev = [
     "mypy>=1.13.0",

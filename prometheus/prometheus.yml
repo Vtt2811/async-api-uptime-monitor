@@ -9,3 +9,10 @@ scrape_configs:
       - targets: ["api:8000"]
         labels:
           service: "uptime-monitor-api"
+
+  - job_name: "uptime-monitor-worker"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["worker:9100"]
+        labels:
+          service: "uptime-monitor-worker"

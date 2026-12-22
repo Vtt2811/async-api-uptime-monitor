@@ -49,6 +49,7 @@ services:
       REDIS_STREAM_KEY: ${REDIS_STREAM_KEY:-uptime:checks}
       REDIS_PUBSUB_CHANNEL: ${REDIS_PUBSUB_CHANNEL:-uptime:events}
       PROMETHEUS_ENABLED: ${PROMETHEUS_ENABLED:-true}
+      WS_HEARTBEAT_SECONDS: ${WS_HEARTBEAT_SECONDS:-20.0}
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
@@ -63,6 +64,50 @@ services:
           "python",
           "-c",
           "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: monitor-worker
+    restart: unless-stopped
+    command: ["uptime-worker"]
+    environment:
+      APP_NAME: ${APP_NAME:-uptime-monitor}
+      APP_ENV: ${APP_ENV:-docker}
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_JSON: ${LOG_JSON:-true}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-monitor_user}:${POSTGRES_PASSWORD:-monitor_dev_password_change_me}@timescaledb:5432/${POSTGRES_DB:-uptime_monitor}
+      REDIS_URL: redis://redis:6379/0
+      REDIS_STREAM_KEY: ${REDIS_STREAM_KEY:-uptime:checks}
+      REDIS_PUBSUB_CHANNEL: ${REDIS_PUBSUB_CHANNEL:-uptime:events}
+      WORKER_TICK_INTERVAL_SECONDS: ${WORKER_TICK_INTERVAL_SECONDS:-1.0}
+      WORKER_BATCH_LIMIT: ${WORKER_BATCH_LIMIT:-100}
+      WORKER_METRICS_PORT: ${WORKER_METRICS_PORT:-9100}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      ALERT_FORMAT: ${ALERT_FORMAT:-generic}
+    ports:
+      - "${WORKER_METRICS_PORT:-9100}:9100"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9100/metrics', timeout=3)",
         ]
       interval: 10s
       timeout: 5s
@@ -84,6 +129,8 @@ services:
       - prometheus_data:/prometheus
     depends_on:
       api:
+        condition: service_healthy
+      worker:
         condition: service_healthy
     healthcheck:
       test:

@@ -13,12 +13,14 @@ from uptime_monitor.api.routes.analytics import router as analytics_router
 from uptime_monitor.api.routes.endpoints import router as endpoints_router
 from uptime_monitor.api.routes.health import router as health_router
 from uptime_monitor.api.routes.incidents import router as incidents_router
+from uptime_monitor.api.routes.ws import router as ws_router
 from uptime_monitor.cache import RedisManager
 from uptime_monitor.config import Settings, get_settings
 from uptime_monitor.db import DatabaseManager
 from uptime_monitor.logging import configure_logging, get_logger
 from uptime_monitor.middleware import RequestContextMiddleware
 from uptime_monitor.services.polling import build_poller
+from uptime_monitor.streaming.hub import WebSocketHub
 from uptime_monitor.streaming.publisher import CheckEventPublisher
 
 logger = get_logger(__name__)
@@ -55,6 +57,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             max_retries=resolved.alert_max_retries,
             client=app.state.http_client,
         )
+        app.state.ws_hub = WebSocketHub(
+            app.state.redis.client,
+            pubsub_channel=resolved.redis_pubsub_channel,
+        )
+        await app.state.ws_hub.start()
         logger.info(
             "uptime_monitor_starting",
             app_name=resolved.app_name,
@@ -65,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            await app.state.ws_hub.stop()
             await app.state.http_client.aclose()
             await app.state.redis.close()
             await app.state.db.dispose()
@@ -85,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(endpoints_router)
     app.include_router(analytics_router)
     app.include_router(incidents_router)
+    app.include_router(ws_router)
     return app
 
 

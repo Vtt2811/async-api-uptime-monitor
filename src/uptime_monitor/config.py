@@ -77,6 +77,12 @@ class Settings(BaseSettings):
     )
     cb_half_open_success_threshold: int = Field(default=1, ge=1, le=20)
 
+    # Standalone async poller worker & WebSocket streaming
+    worker_tick_interval_seconds: float = Field(default=1.0, gt=0.0, le=60.0)
+    worker_batch_limit: int = Field(default=100, ge=1, le=1000)
+    worker_metrics_port: int = Field(default=9100, ge=1024, le=65535)
+    ws_heartbeat_seconds: float = Field(default=20.0, gt=0.5, le=300.0)
+
     # Anomaly detection, incidents & alerting
     anomaly_window_minutes: int = Field(default=60, ge=1, le=1440)
     anomaly_min_samples: int = Field(default=5, ge=2, le=1000)
